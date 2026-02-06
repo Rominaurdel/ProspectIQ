@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ProspectIQ - Intelligence de Prospection d'Entreprises</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>ProspectIQ</h1>
+            <p class="subtitle">Intelligence de prospection d'entreprises avec enrichissement financier</p>
+        </header>
+
+        <main>
+            <div class="search-section">
+                <div class="search-tabs">
+                    <button class="tab-button active" onclick="showTab('advanced')">Recherche Optimisée</button>
+                    <button class="tab-button" onclick="showTab('company')">Recherche Entreprise</button>
+                </div>
+
+                <!-- Recherche Optimisée -->
+                <div id="advanced-search" class="tab-content active">
+                    <form id="advancedSearchForm">
+                        <div class="search-criteria">
+                            <h3>Critères de Recherche</h3>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="cityName">Ville :</label>
+                                    <input type="text" id="cityName" name="cityName" placeholder="Paris, Lyon, Marseille...">
+                                </div>
+                                <div class="form-group">
+                                    <label for="postalCode">Code postal :</label>
+                                    <input type="text" id="postalCode" name="postalCode" placeholder="75001, 69000..." pattern="[0-9]{5}">
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="streetName">Nom de rue :</label>
+                                    <input type="text" id="streetName" name="streetName" placeholder="rue de la Paix, avenue des Champs...">
+                                </div>
+                                <div class="form-group">
+                                    <label for="companyNameSearch">Nom d'entreprise :</label>
+                                    <input type="text" id="companyNameSearch" name="companyNameSearch" placeholder="McDonald's, Carrefour...">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="filters-section">
+                            <h3>Filtres Avancés</h3>
+                            
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="effectifMin">Effectif minimum :</label>
+                                    <select id="effectifMin" name="effectifMin">
+                                        <option value="">Tous</option>
+                                        <option value="0">0 salarié</option>
+                                        <option value="1">1+ salariés</option>
+                                        <option value="10">10+ salariés</option>
+                                        <option value="20">20+ salariés</option>
+                                        <option value="50">50+ salariés</option>
+                                        <option value="100">100+ salariés</option>
+                                        <option value="250">250+ salariés</option>
+                                        <option value="500">500+ salariés</option>
+                                        <option value="1000">1000+ salariés</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="effectifMax">Effectif maximum :</label>
+                                    <select id="effectifMax" name="effectifMax">
+                                        <option value="">Tous</option>
+                                        <option value="0">0 salarié</option>
+                                        <option value="10">Moins de 10</option>
+                                        <option value="50">Moins de 50</option>
+                                        <option value="100">Moins de 100</option>
+                                        <option value="250">Moins de 250</option>
+                                        <option value="500">Moins de 500</option>
+                                        <option value="1000">Moins de 1000</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="scoreMin">Score de solvabilité min :</label>
+                                    <input type="range" id="scoreMin" name="scoreMin" min="0" max="100" value="0" oninput="updateScoreDisplay('scoreMin')">
+                                    <span id="scoreMinDisplay">0</span>/100
+                                </div>
+                                <div class="form-group">
+                                    <label for="scoreMax">Score de solvabilité max :</label>
+                                    <input type="range" id="scoreMax" name="scoreMax" min="0" max="100" value="100" oninput="updateScoreDisplay('scoreMax')">
+                                    <span id="scoreMaxDisplay">100</span>/100
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="classeRisque">Classe de risque :</label>
+                                    <select id="classeRisque" name="classeRisque">
+                                        <option value="">Toutes</option>
+                                        <option value="TRÈS FAIBLE">Très faible</option>
+                                        <option value="FAIBLE">Faible</option>
+                                        <option value="MODÉRÉ">Modéré</option>
+                                        <option value="ÉLEVÉ">Élevé</option>
+                                        <option value="TRÈS ÉLEVÉ">Très élevé</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="viabilite">Viabilité :</label>
+                                    <select id="viabilite" name="viabilite">
+                                        <option value="">Toutes</option>
+                                        <option value="VIABLE">Viable</option>
+                                        <option value="ATTENTION">Attention</option>
+                                        <option value="RISQUE">Risque</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="secteur">Secteur d'activité :</label>
+                                    <select id="secteur" name="secteur">
+                                        <option value="">Tous secteurs</option>
+                                        <option value="01">Agriculture, sylviculture et pêche</option>
+                                        <option value="10">Industries alimentaires</option>
+                                        <option value="20">Industrie chimique</option>
+                                        <option value="26">Fabrication produits informatiques/électroniques</option>
+                                        <option value="41">Construction de bâtiments</option>
+                                        <option value="46">Commerce de gros</option>
+                                        <option value="47">Commerce de détail</option>
+                                        <option value="49">Transports terrestres</option>
+                                        <option value="55">Hébergement</option>
+                                        <option value="56">Restauration</option>
+                                        <option value="58">Édition</option>
+                                        <option value="61">Télécommunications</option>
+                                        <option value="62">Programmation informatique</option>
+                                        <option value="63">Services d'information</option>
+                                        <option value="68">Activités immobilières</option>
+                                        <option value="69">Activités juridiques et comptables</option>
+                                        <option value="70">Conseil de gestion</option>
+                                        <option value="72">Recherche-développement</option>
+                                        <option value="73">Publicité et études de marché</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="croissanceMin">Croissance min (%) :</label>
+                                    <input type="number" id="croissanceMin" name="croissanceMin" placeholder="Ex: 5" step="0.1">
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="caMin">CA minimum (€) :</label>
+                                    <input type="number" id="caMin" name="caMin" placeholder="Ex: 100000" step="1000">
+                                </div>
+                                <div class="form-group">
+                                    <label for="caMax">CA maximum (€) :</label>
+                                    <input type="number" id="caMax" name="caMax" placeholder="Ex: 10000000" step="1000">
+                                </div>
+                            </div>
+                            
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="advancedMaxCompanies">Limite de sécurité :</label>
+                                    <select id="advancedMaxCompanies" name="maxCompanies">
+                                        <option value="1000">1 000 entreprises</option>
+                                        <option value="5000">5 000 entreprises</option>
+                                        <option value="10000" selected>10 000 entreprises (défaut)</option>
+                                        <option value="25000">25 000 entreprises</option>
+                                        <option value="50000">50 000 entreprises (maximum)</option>
+                                        <option value="0">Aucune limite (risqué)</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button type="submit" id="advancedSearchBtn">Lancer la Recherche</button>
+                    </form>
+                </div>
+
+                <!-- Recherche par Entreprise -->
+                <div id="company-search" class="tab-content">
+                    <form id="companySearchForm">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="companyName">Nom de l'entreprise :</label>
+                                <input type="text" id="companyName" name="location" placeholder="Ex: McDonald's, Carrefour, Société Générale, Boulangerie Martin..." required>
+                            </div>
+                        </div>
+
+                        <div class="filters-section">
+                            <h3>Filtres Optionnels</h3>
+                            
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="companyLocation">Localisation (optionnel) :</label>
+                                    <input type="text" id="companyLocation" name="companyLocation" placeholder="Ex: Paris, 75001, Lyon...">
+                                </div>
+                                <div class="form-group">
+                                    <label for="companySector">Secteur d'activité :</label>
+                                    <select id="companySector" name="secteur">
+                                        <option value="">Tous secteurs</option>
+                                        <option value="10">Industries alimentaires</option>
+                                        <option value="46">Commerce de gros</option>
+                                        <option value="47">Commerce de détail</option>
+                                        <option value="55">Hébergement</option>
+                                        <option value="56">Restauration</option>
+                                        <option value="62">Programmation informatique</option>
+                                        <option value="68">Activités immobilières</option>
+                                        <option value="69">Activités juridiques et comptables</option>
+                                        <option value="70">Conseil de gestion</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="companyEffectif">Taille de l'entreprise :</label>
+                                    <select id="companyEffectif" name="effectifMin">
+                                        <option value="">Toutes tailles</option>
+                                        <option value="0">0 salarié (auto-entrepreneur)</option>
+                                        <option value="1">1-9 salariés (TPE)</option>
+                                        <option value="10">10-49 salariés (PME)</option>
+                                        <option value="50">50-249 salariés (ETI)</option>
+                                        <option value="250">250+ salariés (Grande entreprise)</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="companyMaxCompanies">Limite de résultats :</label>
+                                    <select id="companyMaxCompanies" name="maxCompanies">
+                                        <option value="1000">1 000 entreprises</option>
+                                        <option value="5000" selected>5 000 entreprises (défaut)</option>
+                                        <option value="10000">10 000 entreprises</option>
+                                        <option value="25000">25 000 entreprises</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button type="submit" id="companySearchBtn">Rechercher l'entreprise</button>
+                    </form>
+                </div>
+
+                <div class="help-text">
+                    <strong>Recherche optimisée :</strong> Remplissez un ou plusieurs champs selon vos besoins. 
+                    <strong>API INSEE Sirene</strong> officielle avec enrichissement financier automatique. 
+                    <strong>Durée :</strong> quelques minutes selon la zone.
+                </div>
+            </div>
+
+            <div id="loading" class="loading" style="display: none;">
+                <div class="spinner"></div>
+                <p>Récupération complète en cours...<br><small style="color: #666;">Cela peut prendre plusieurs minutes pour les grandes villes</small></p>
+            </div>
+
+            <div id="results" class="results" style="display: none;">
+                <div class="results-header">
+                    <h2>Résultats de la recherche</h2>
+                    <div class="results-controls">
+                        <div class="search-box">
+                            <input type="text" id="tableSearch" placeholder="Rechercher dans le tableau..." />
+                            <button onclick="clearTableSearch()">×</button>
+                        </div>
+                        <div class="results-info">
+                            <span id="resultsCount">0 entreprises</span>
+                            <span id="cacheStatus"></span>
+                        </div>
+                    </div>
+                    
+                    <!-- Filtres de tableau -->
+                    <div class="table-filters">
+                        <h3>Filtres du tableau</h3>
+                        <div class="filter-row">
+                            <div class="filter-group">
+                                <label for="filterEmployees">Employés :</label>
+                                <select id="filterEmployees" multiple size="4" onchange="applyTableFilters()">
+                                    <option value="0">0 employé</option>
+                                    <option value="1-9">1-9 employés</option>
+                                    <option value="10-49">10-49 employés</option>
+                                    <option value="50-99">50-99 employés</option>
+                                    <option value="100-249">100-249 employés</option>
+                                    <option value="250-499">250-499 employés</option>
+                                    <option value="500+">500+ employés</option>
+                                </select>
+                            </div>
+                            
+                            <div class="filter-group">
+                                <label for="filterScore">Score :</label>
+                                <select id="filterScore" multiple size="4" onchange="applyTableFilters()">
+                                    <option value="0-20">0-20 (Très faible)</option>
+                                    <option value="21-40">21-40 (Faible)</option>
+                                    <option value="41-60">41-60 (Moyen)</option>
+                                    <option value="61-80">61-80 (Bon)</option>
+                                    <option value="81-100">81-100 (Excellent)</option>
+                                </select>
+                            </div>
+                            
+                            <div class="filter-group">
+                                <label for="filterRisk">Risque :</label>
+                                <select id="filterRisk" multiple size="3" onchange="applyTableFilters()">
+                                    <option value="TRÈS FAIBLE">Très faible</option>
+                                    <option value="FAIBLE">Faible</option>
+                                    <option value="MODÉRÉ">Modéré</option>
+                                    <option value="ÉLEVÉ">Élevé</option>
+                                    <option value="TRÈS ÉLEVÉ">Très élevé</option>
+                                </select>
+                            </div>
+                            
+                            <div class="filter-group">
+                                <label for="filterViability">Viabilité :</label>
+                                <select id="filterViability" multiple size="3" onchange="applyTableFilters()">
+                                    <option value="VIABLE">Viable</option>
+                                    <option value="ATTENTION">Attention</option>
+                                    <option value="RISQUE">Risque</option>
+                                </select>
+                            </div>
+                            
+                            <div class="filter-actions">
+                                <button onclick="selectAllFilters()" class="filter-btn">Tout sélectionner</button>
+                                <button onclick="clearAllFilters()" class="filter-btn">Effacer filtres</button>
+                                <button onclick="resetTableFilters()" class="filter-btn">Réinitialiser</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="table-container">
+                    <table id="resultsTable" class="results-table">
+                        <thead>
+                            <tr>
+                                <th onclick="sortTable(0)">SIRET</th>
+                                <th onclick="sortTable(1)">Dénomination</th>
+                                <th onclick="sortTable(2)">Secteur</th>
+                                <th onclick="sortTable(3)">Adresse</th>
+                                <th onclick="sortTable(4)">Employés</th>
+                                <th onclick="sortTable(5)">Score</th>
+                                <th onclick="sortTable(6)">Risque</th>
+                                <th onclick="sortTable(7)">Viabilité</th>
+                                <th onclick="sortTable(8)">Croissance</th>
+                                <th onclick="sortTable(9)">CA Estimé</th>
+                            </tr>
+                        </thead>
+                        <tbody id="resultsTableBody">
+                            <!-- Les données seront ajoutées ici en temps réel -->
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div id="loadingProgress" class="loading-progress" style="display: none;">
+                    <div class="progress-bar">
+                        <div id="progressFill" class="progress-fill"></div>
+                    </div>
+                    <div class="progress-text">
+                        <span id="progressText">Chargement en cours...</span>
+                        <span id="progressCount">0 / 0</span>
+                    </div>
+                </div>
+                
+                <div id="enrichmentInfo" class="enrichment-info"></div>
+            </div>
+
+            <div id="filesList" class="files-list">
+                <h2>Fichiers CSV générés</h2>
+                <div id="filesContent">
+                    <p>Aucun fichier généré pour le moment.</p>
+                </div>
+                <button onclick="loadFilesList()" class="refresh-btn">Actualiser la liste</button>
+            </div>
+        </main>
+
+        <footer>
+            <p>© 2025 ProspectIQ - Intelligence de Prospection d'Entreprises</p>
+        </footer>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
