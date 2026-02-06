@@ -114,10 +114,11 @@ async function handleOptimizedSearch(event) {
         caMax: formData.get('caMax') || '',
         maxCompanies: formData.get('maxCompanies') || '',
         // Ajouter les critères de recherche pour le cache
+        // Note: utiliser 'companyName' pour correspondre au serveur
         cityName,
         postalCode,
         streetName,
-        companyNameSearch
+        companyName: companyNameSearch
     };
     
     // Supprimer les filtres vides
@@ -204,13 +205,15 @@ function buildSearchQuery(cityName, postalCode, streetName, companyNameSearch) {
         }
     }
     
-    // Combiner les requêtes avec OR si plusieurs critères
+    // Combiner les requêtes avec AND si plusieurs critères (pour que tous les critères soient respectés)
+    // Si un seul critère, le retourner tel quel
     if (queries.length === 0) {
         return 'libelleCommuneEtablissement:*'; // Fallback
     } else if (queries.length === 1) {
         return queries[0];
     } else {
-        return `(${queries.join(' OR ')})`;
+        // Utiliser AND pour que tous les critères soient respectés
+        return `(${queries.join(' AND ')})`;
     }
 }
 
@@ -406,25 +409,78 @@ function createTableRow(company) {
     
     const enrichissement = company.enrichissement || {};
     const uniteLegale = company.uniteLegale || {};
+    const deepseekEnrichissement = company.deepseekEnrichissement || {};
     
     // Construction de l'adresse avec vérification des valeurs
-    const numeroVoie = company.numeroVoieEtablissement || '';
-    const typeVoie = company.typeVoieEtablissement || '';
-    const libelleVoie = company.libelleVoieEtablissement || '';
-    const codePostal = company.codePostalEtablissement || '';
-    const commune = company.libelleCommuneEtablissement || '';
+    // Essayer d'abord l'adresse complète de DeepSeek, sinon construire depuis les champs individuels
+    let adresse = '';
+    let adresseComplete = '';
     
-    const adresse = [numeroVoie, typeVoie, libelleVoie].filter(Boolean).join(' ') || 'Adresse non renseignée';
-    const adresseComplete = `${adresse}${codePostal || commune ? ', ' : ''}${codePostal} ${commune}`.trim();
+    if (deepseekEnrichissement.adresseComplete) {
+        adresseComplete = deepseekEnrichissement.adresseComplete;
+        // Extraire l'adresse de base (sans code postal/ville) si possible
+        const parts = adresseComplete.split(',');
+        adresse = parts[0] || adresseComplete;
+    } else {
+        // Essayer plusieurs chemins pour accéder aux données d'adresse
+        // L'API INSEE peut retourner les données dans différentes structures
+        const adresseEtablissement = company.adresseEtablissement || {};
+        const periodesEtablissement = company.periodesEtablissement || [];
+        const dernierePeriode = periodesEtablissement.length > 0 ? periodesEtablissement[periodesEtablissement.length - 1] : {};
+        const adressePeriode = dernierePeriode.adresseEtablissement || {};
+        
+        // Essayer d'abord les champs à la racine, puis dans adresseEtablissement, puis dans periodesEtablissement
+        const numeroVoie = company.numeroVoieEtablissement || 
+                          adresseEtablissement.numeroVoieEtablissement || 
+                          adressePeriode.numeroVoieEtablissement || '';
+        const typeVoie = company.typeVoieEtablissement || 
+                        adresseEtablissement.typeVoieEtablissement || 
+                        adressePeriode.typeVoieEtablissement || '';
+        const libelleVoie = company.libelleVoieEtablissement || 
+                           adresseEtablissement.libelleVoieEtablissement || 
+                           adressePeriode.libelleVoieEtablissement || '';
+        const complement = company.complementAdresseEtablissement || 
+                          adresseEtablissement.complementAdresseEtablissement || 
+                          adressePeriode.complementAdresseEtablissement || '';
+        const codePostal = company.codePostalEtablissement || 
+                          adresseEtablissement.codePostalEtablissement || 
+                          adressePeriode.codePostalEtablissement || '';
+        const commune = company.libelleCommuneEtablissement || 
+                       adresseEtablissement.libelleCommuneEtablissement || 
+                       adressePeriode.libelleCommuneEtablissement || '';
+        
+        const adresseParts = [numeroVoie, typeVoie, libelleVoie, complement].filter(Boolean);
+        adresse = adresseParts.length > 0 ? adresseParts.join(' ') : 'Adresse non renseignée';
+        
+        const localiteParts = [codePostal, commune].filter(Boolean);
+        if (localiteParts.length > 0) {
+            adresseComplete = `${adresse}, ${localiteParts.join(' ')}`.trim();
+        } else {
+            adresseComplete = adresse;
+        }
+    }
     
-    // Dénomination avec vérification
-    const denomination = uniteLegale.denominationUniteLegale || 
-                        (uniteLegale.prenom1UniteLegale && uniteLegale.nomUniteLegale ? 
-                         `${uniteLegale.prenom1UniteLegale} ${uniteLegale.nomUniteLegale}` : 
-                         'Non renseigné');
+    // Dénomination avec vérification - essayer plusieurs sources
+    let denomination = 'Non renseigné';
+    if (uniteLegale && uniteLegale.denominationUniteLegale) {
+        denomination = uniteLegale.denominationUniteLegale;
+    } else if (uniteLegale && uniteLegale.prenom1UniteLegale && uniteLegale.nomUniteLegale) {
+        denomination = `${uniteLegale.prenom1UniteLegale} ${uniteLegale.nomUniteLegale}`.trim();
+    } else if (company.denomination) {
+        // Fallback si la dénomination est directement sur l'objet company
+        denomination = company.denomination;
+    }
     
-    // Secteur avec vérification
-    const secteurActivite = enrichissement.secteurActivite || 'Secteur non déterminé';
+    // Secteur avec vérification - essayer plusieurs sources
+    let secteurActivite = 'Secteur non déterminé';
+    if (deepseekEnrichissement && deepseekEnrichissement.domaineActivite) {
+        secteurActivite = deepseekEnrichissement.domaineActivite;
+    } else if (enrichissement && enrichissement.secteurActivite) {
+        secteurActivite = enrichissement.secteurActivite;
+    } else if (company.secteurActivite) {
+        // Fallback si le secteur est directement sur l'objet company
+        secteurActivite = company.secteurActivite;
+    }
     
     // Nombre d'employés avec vérification
     const nombreEmployes = enrichissement.nombreEmployes || 'Non déterminé';
@@ -449,12 +505,17 @@ function createTableRow(company) {
     // CA avec vérification
     const chiffreAffaires = enrichissement.chiffreAffairesEstime || 0;
     
+    // Récupérer code postal et commune pour l'affichage
+    const codePostal = company.codePostalEtablissement || '';
+    const commune = company.libelleCommuneEtablissement || '';
+    const localite = [codePostal, commune].filter(Boolean).join(' ');
+    
     row.innerHTML = `
         <td title="${company.siret || 'Non renseigné'}">${company.siret || 'Non renseigné'}</td>
         <td title="${denomination}">${denomination}</td>
         <td title="${secteurActivite}">${secteurActivite}</td>
         <td title="${adresseComplete}">
-            ${adresse}<br><small>${codePostal} ${commune}</small>
+            ${adresse}${localite ? '<br><small>' + localite + '</small>' : ''}
         </td>
         <td>${nombreEmployes}</td>
         <td class="score-cell ${scoreClass}">${scoreSolvabilite}/100</td>

@@ -744,44 +744,70 @@ async function searchWithCacheAndStreaming(location, filters = {}, socketId = nu
     }
     
     // Construction de la requête avec syntaxe INSEE correcte
+    // Combiner TOUS les critères avec AND pour que tous soient respectés
     let query = '';
     const locationTrimmed = location.trim();
+    const queryParts = [];
     
-    if (filters.cityName && filters.postalCode) {
-        query = `codePostalEtablissement:${filters.postalCode}`;
-        console.log(`🔍 Recherche par code postal (interface): ${filters.postalCode}`);
-    } else if (filters.postalCode && !filters.cityName) {
-        query = `codePostalEtablissement:${filters.postalCode}`;
-        console.log(`🔍 Recherche par code postal: ${filters.postalCode}`);
-    } else if (filters.cityName && !filters.postalCode) {
-        query = `libelleCommuneEtablissement:${filters.cityName}*`;
-        console.log(`🔍 Recherche par ville: ${filters.cityName}`);
-    } else if (filters.streetName) {
-        const streetNormalized = filters.streetName.toLowerCase()
-            .replace(/\b(rue|avenue|boulevard|place|chemin|impasse|allée|des|de|la|le|du)\b/g, '')
-            .trim()
-            .replace(/\s+/g, ' ');
-        if (streetNormalized.length >= 3) {
-            const mainWord = streetNormalized.split(' ').find(word => word.length >= 3) || streetNormalized;
-            query = `libelleVoieEtablissement:*${mainWord}*`;
-            console.log(`🔍 Recherche par nom de rue (interface): "${mainWord}"`);
-        } else {
-            throw new Error('Le nom de rue doit contenir au moins 3 caractères');
+    // Si des filtres spécifiques sont fournis (recherche optimisée), les utiliser
+    if (filters.postalCode || filters.cityName || filters.streetName || filters.companyName) {
+        // Code postal (priorité la plus haute)
+        if (filters.postalCode) {
+            queryParts.push(`codePostalEtablissement:${filters.postalCode}`);
         }
-    } else if (filters.companyName) {
-        const companyNormalized = normalizeCompanyName(filters.companyName);
-        if (companyNormalized.includes(' ')) {
-            const mots = companyNormalized.split(' ').filter(mot => mot.length >= 2);
-            if (mots.length > 1) {
-                query = mots.map(mot => `denominationUniteLegale:*${mot}*`).join(' AND ');
+        
+        // Nom de ville
+        if (filters.cityName) {
+            const cityNormalized = filters.cityName.trim().replace(/\s+/g, ' ');
+            if (cityNormalized.includes(' ')) {
+                queryParts.push(`libelleCommuneEtablissement:*${cityNormalized.replace(' ', '*')}*`);
             } else {
-                query = `denominationUniteLegale:*${companyNormalized}*`;
+                queryParts.push(`libelleCommuneEtablissement:${cityNormalized}*`);
             }
-        } else {
-            query = `denominationUniteLegale:*${companyNormalized}*`;
         }
-        console.log(`🔍 Recherche par nom d'entreprise (interface): "${query}"`);
-    } else if (/^\d{5}$/.test(locationTrimmed)) {
+        
+        // Nom de rue
+        if (filters.streetName) {
+            let streetNormalized = filters.streetName.trim().replace(/\s+/g, ' ');
+            // Supprimer les types de voie en début/fin
+            streetNormalized = streetNormalized
+                .replace(/^(rue|avenue|boulevard|place|chemin|impasse|allée)\s+/i, '')
+                .replace(/\s+(rue|avenue|boulevard|place|chemin|impasse|allée)$/i, '')
+                .trim();
+            
+            if (streetNormalized.length >= 2) {
+                if (streetNormalized.includes(' ')) {
+                    queryParts.push(`libelleVoieEtablissement:*${streetNormalized.replace(' ', '*')}*`);
+                } else {
+                    queryParts.push(`libelleVoieEtablissement:*${streetNormalized}*`);
+                }
+            }
+        }
+        
+        // Nom d'entreprise
+        if (filters.companyName) {
+            const companyNormalized = normalizeCompanyName(filters.companyName);
+            if (companyNormalized.includes(' ')) {
+                const mots = companyNormalized.split(' ').filter(mot => mot.length >= 2);
+                if (mots.length > 1) {
+                    const rechercheEntreprise = mots.map(mot => `denominationUniteLegale:*${mot}*`).join(' AND ');
+                    queryParts.push(`(${rechercheEntreprise})`);
+                } else {
+                    queryParts.push(`denominationUniteLegale:*${companyNormalized}*`);
+                }
+            } else {
+                queryParts.push(`denominationUniteLegale:*${companyNormalized}*`);
+            }
+        }
+        
+        // Combiner toutes les parties avec AND
+        if (queryParts.length > 0) {
+            query = queryParts.length === 1 ? queryParts[0] : `(${queryParts.join(' AND ')})`;
+            console.log(`🔍 Recherche optimisée combinée: "${query}"`);
+        }
+    } 
+    // Sinon, utiliser la logique de fallback avec location
+    else if (/^\d{5}$/.test(locationTrimmed)) {
         query = `codePostalEtablissement:${locationTrimmed}`;
         console.log(`🔍 Recherche par code postal: ${locationTrimmed}`);
     } else if (isCompanyName(locationTrimmed)) {
@@ -810,7 +836,9 @@ async function searchWithCacheAndStreaming(location, filters = {}, socketId = nu
             query = `(${rechercheCommune} OR (${rechercheEntreprise}))`;
             console.log(`🔍 Recherche mixte (commune/entreprise): "${query}"`);
         }
-    } else {
+    }
+    
+    if (!query) {
         throw new Error('Le terme de recherche doit contenir au moins 2 caractères');
     }
     
